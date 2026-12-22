@@ -12,13 +12,17 @@
 #include "cortex_m.h"
 #include "stm32f401.h"
 
-/* Symbols defined by the linker script. */
-extern uint32_t _sidata;
-extern uint32_t _sdata;
-extern uint32_t _edata;
-extern uint32_t _sbss;
-extern uint32_t _ebss;
-extern uint32_t _estack;
+/*
+ * Symbols defined by the linker script. Declared as arrays of unknown size
+ * because they mark the boundaries of memory regions, not single variables:
+ * only their addresses are meaningful.
+ */
+extern uint32_t _sidata[];
+extern uint32_t _sdata[];
+extern uint32_t _edata[];
+extern uint32_t _sbss[];
+extern uint32_t _ebss[];
+extern uint32_t _estack[];
 
 int main(void);
 
@@ -58,7 +62,7 @@ __attribute__((section(".isr_vector"), used))
 const vector_t g_vector_table[VECTOR_COUNT] = {
     [0 ... VECTOR_COUNT - 1u] = Default_Handler,
 
-    [0]  = (vector_t)(uintptr_t)&_estack,   /* initial main stack pointer */
+    [0]  = (vector_t)(uintptr_t)_estack,   /* initial main stack pointer */
     [1]  = Reset_Handler,
     [2]  = NMI_Handler,
     [3]  = HardFault_Handler,
@@ -90,17 +94,14 @@ void Reset_Handler(void)
      * comparing pointers to different objects (&_sdata < &_edata) is
      * undefined behaviour in ISO C, even though it is a common idiom.
      */
-    const size_t data_words = ((uintptr_t)&_edata - (uintptr_t)&_sdata) / sizeof(uint32_t);
-    const size_t bss_words  = ((uintptr_t)&_ebss - (uintptr_t)&_sbss) / sizeof(uint32_t);
-    const uint32_t *src = &_sidata;
-    uint32_t *data = &_sdata;
-    uint32_t *bss  = &_sbss;
+    const size_t data_words = ((uintptr_t)_edata - (uintptr_t)_sdata) / sizeof(uint32_t);
+    const size_t bss_words  = ((uintptr_t)_ebss - (uintptr_t)_sbss) / sizeof(uint32_t);
 
     for (size_t i = 0u; i < data_words; i++) {
-        data[i] = src[i];
+        _sdata[i] = _sidata[i];
     }
     for (size_t i = 0u; i < bss_words; i++) {
-        bss[i] = 0u;
+        _sbss[i] = 0u;
     }
 
     (void)main();
