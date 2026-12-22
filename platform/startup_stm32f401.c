@@ -85,12 +85,22 @@ void Reset_Handler(void)
     cpu_dsb();
     cpu_isb();
 
+    /*
+     * Section sizes are computed from the symbol addresses as integers:
+     * comparing pointers to different objects (&_sdata < &_edata) is
+     * undefined behaviour in ISO C, even though it is a common idiom.
+     */
+    const size_t data_words = ((uintptr_t)&_edata - (uintptr_t)&_sdata) / sizeof(uint32_t);
+    const size_t bss_words  = ((uintptr_t)&_ebss - (uintptr_t)&_sbss) / sizeof(uint32_t);
     const uint32_t *src = &_sidata;
-    for (uint32_t *dst = &_sdata; dst < &_edata;) {
-        *dst++ = *src++;
+    uint32_t *data = &_sdata;
+    uint32_t *bss  = &_sbss;
+
+    for (size_t i = 0u; i < data_words; i++) {
+        data[i] = src[i];
     }
-    for (uint32_t *dst = &_sbss; dst < &_ebss;) {
-        *dst++ = 0u;
+    for (size_t i = 0u; i < bss_words; i++) {
+        bss[i] = 0u;
     }
 
     (void)main();

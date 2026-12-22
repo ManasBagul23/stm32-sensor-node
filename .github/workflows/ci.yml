@@ -9,14 +9,14 @@ jobs:
     name: Unit tests (host, ASan + UBSan)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: make test SANITIZE=1
 
   firmware:
     name: Firmware build (arm-none-eabi-gcc)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Install toolchain
         run: |
           sudo apt-get update

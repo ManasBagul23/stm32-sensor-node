@@ -31,21 +31,25 @@ extern uint8_t end;              /* start of heap (linker script) */
 extern uint8_t _estack;          /* top of RAM */
 extern uint32_t _Min_Stack_Size; /* reserved for the main stack */
 
+/* Addresses are handled as integers: comparing pointers to different
+ * objects (heap vs. stack symbols) is undefined behaviour in ISO C. */
 void *_sbrk(ptrdiff_t increment)
 {
-    static uint8_t *heap_end;
-    const uint8_t *limit = &_estack - (uint32_t)&_Min_Stack_Size;
+    static uintptr_t heap_end;
+    const uintptr_t heap_start = (uintptr_t)&end;
+    const uintptr_t limit = (uintptr_t)&_estack - (uintptr_t)&_Min_Stack_Size;
 
-    if (heap_end == NULL) {
-        heap_end = &end;
+    if (heap_end == 0u) {
+        heap_end = heap_start;
     }
-    if ((heap_end + increment) > limit) {
+    const uintptr_t next = heap_end + (uintptr_t)increment;
+    if ((next > limit) || (next < heap_start)) {
         errno = ENOMEM;
         return (void *)-1;
     }
-    uint8_t *prev = heap_end;
-    heap_end += increment;
-    return prev;
+    const uintptr_t prev = heap_end;
+    heap_end = next;
+    return (void *)prev;
 }
 
 int _write(int fd, const void *buf, size_t len)
